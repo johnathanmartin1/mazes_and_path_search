@@ -9,10 +9,10 @@ from enum import Enum
 from typing import List, NamedTuple, Callable, Optional
 import random
 from math import sqrt
-#from genric_search import dfs
+from generic_search import dfs, Node, node_to_path
 
 class Cell(str, Enum):
-    empty = "."
+    empty = " "
     blocked = "X"
     start = "S"
     goal = "G"
@@ -113,7 +113,47 @@ class Maze:
             output +="".join([c.value for c in row]) +"\n"
         return output
     
-maze: Maze=Maze(10,10)
-print(maze)
+    
+    #maze solved condition
+    def goal_test(self, m1: MazeLocation)->bool:
+        return m1 == self.goal
+    
+    
+    #function that determines if th epaths from a grid point are avliable for traversal
+    def succesors(self, m1: MazeLocation)->List[MazeLocation]:
+        locations:List[MazeLocation]=[]
+        if m1.row + 1 < self._rows and self._grid[m1.row+1][m1.column] != Cell.blocked:
+            locations.append(MazeLocation(m1.row + 1, m1.column))     
+        if m1.row-1 > 0 and self._grid[m1.row-1][m1.column] != Cell.blocked:
+            locations.append(MazeLocation(m1.row - 1, m1.column))
+        if m1.column +1 < self._columns and self._grid[m1.row][m1.column+1] != Cell.blocked:
+            locations.append(MazeLocation(m1.row, m1.column+1))
+        if m1.column-1 > 0 and self._grid[m1.row][m1.column-1] != Cell.blocked:
+            locations.append(MazeLocation(m1.row, m1.column-1))
+        return locations 
         
+    def mark(self, path: List[MazeLocation]):
+        for maze_location in path:
+            self._grid[maze_location.row][maze_location.column] = Cell.Path
+        self._grid[self.start.row][self.start.column]=Cell.start
+        self._grid[self.goal.row][self.goal.column]=Cell.goal
+    
+    def clear(self, path: List[MazeLocation]):
+        for maze_location in  path:
+            self._grid[maze_location.row][maze_location.column]=Cell.empty
+        self._grid[self.start.row][self.start.column]=Cell.start
+        self._grid[self.goal.row][self.goal.column]=Cell.goal
+
+if __name__== "__main__":    
+    maze: Maze=Maze(20,40)
+    print(maze)
         
+    solution1: Optional[Node[MazeLocation]] = dfs(maze.start, maze.goal_test, maze.succesors)
+    if solution1 is None:
+        print("no solutions found")
+    else:
+        path1: List[MazeLocation]=  node_to_path(solution1)
+        maze.mark(path1)
+        print(maze)
+        maze.clear(path1)
+    
